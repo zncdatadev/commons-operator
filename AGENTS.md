@@ -37,7 +37,7 @@ Provides shared utilities and common platform components for the Kubedoop operat
 
 ### Working In This Directory
 - Standard Kubebuilder operator structure (multigroup layout)
-- Uses `operator-go` framework (`github.com/zncdatadev/operator-go v0.12.6`)
+- Uses `operator-go` framework (`github.com/zncdatadev/operator-go v0.13.0`)
 - Run `make generate` to regenerate CRD manifests and DeepCopy methods
 - Run `make manifests` to update CRD YAML files in `config/crd/`
 - Run `make test` for unit tests
@@ -52,7 +52,7 @@ Provides shared utilities and common platform components for the Kubedoop operat
 ### Common Patterns
 - Controllers in `internal/controller/pod_enrichment/` and `internal/controller/restart/`
 - All CRDs use `v1alpha1` API version
-- Follows `operator-go` GenericReconciler pattern
+- Uses specialized controllers for platform resources
 - Multi-group API layout: `api/<group>/v1alpha1/`
 
 ## Dependencies
@@ -64,5 +64,23 @@ Provides shared utilities and common platform components for the Kubedoop operat
 - `sigs.k8s.io/controller-runtime v0.23.0`
 - `k8s.io/api`, `k8s.io/apimachinery`, `k8s.io/client-go v0.35.0`
 - `github.com/onsi/ginkgo/v2`, `github.com/onsi/gomega` — E2E testing
+
+### AI Worktree Development Mode
+
+**IMPORTANT**: When making code changes, work in a worktree under `.worktree/`, NOT in the main working directory.
+
+#### Workflow
+1. Create worktree: `git worktree add .worktree/<branch-name> -b <branch-name>`
+2. Work in `.worktree/<branch-name>/` directory
+3. Test: `cd .worktree/<branch-name> && make lint && make test`
+4. Commit changes in the worktree
+5. Push and create PR from the worktree branch
+6. Cleanup: `git worktree remove .worktree/<branch-name>`
+
+#### Rules
+- NEVER modify files directly in the main working directory
+- Each task gets its own worktree with a descriptive branch name
+- Run `make generate` if API structs are modified
+- Run `make lint && make test` before committing
 
 <!-- MANUAL: Any manually added notes below this line are preserved on regeneration -->

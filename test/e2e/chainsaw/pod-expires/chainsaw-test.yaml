@@ -17,18 +17,26 @@ spec:
         - name: NAMESPACE
           value: ($namespace)
         content: |
-          # if os is linux, then use date -d, if os is macos, then use date -v
-          if [ "$OSTYPE" = "linux-gnu" ] || [ "$OSTYPE" = "linux-musl" ]; then
-            NOW_AFTER_5s=$(date -d "+5 seconds" -u +"%Y-%m-%dT%H:%M:%SZ")
-          elif [ "$OSTYPE" = "darwin" ]; then
-            NOW_AFTER_5s=$(date -v+5S -u +"%Y-%m-%dT%H:%M:%SZ")
-          fi
+          set -eu
+          case "$(uname -s)" in
+            Linux) NOW_AFTER_5s=$(date -u -d '+5 seconds' '+%Y-%m-%dT%H:%M:%SZ') ;;
+            Darwin) NOW_AFTER_5s=$(date -u -v+5S '+%Y-%m-%dT%H:%M:%SZ') ;;
+            *) echo "Unsupported operating system for the pod expiry test" >&2; exit 1 ;;
+          esac
+          : "${NOW_AFTER_5s:?date returned an empty expiry}"
+          export NOW_AFTER_5s
 
-          # use envsubst to replace $NOW_AFTER_5s in pod-will-expired-tpl.yaml
-          # then apply the file by stdin
-
-          envsubst < pod-will-expired-tpl.yaml | kubectl -n $NAMESPACE apply -f -
+          # Render separately so a failed envsubst cannot be masked by kubectl.
+          manifest=$(envsubst "\$NOW_AFTER_5s" < pod-will-expired-tpl.yaml)
+          printf '%s\n' "$manifest" | kubectl -n "${NAMESPACE:?}" apply -f -
+        check:
+          ($error == null): true
     - sleep:
         duration: 5s
     - error:
-        file: pod-will-expired-tpl.yaml
+        # Check for deletion by identity, independent of the rendered timestamp.
+        resource:
+          apiVersion: v1
+          kind: Pod
+          metadata:
+            name: caddy-will-expired

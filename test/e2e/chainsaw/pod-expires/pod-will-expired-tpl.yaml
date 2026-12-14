@@ -4,7 +4,7 @@ kind: Pod
 metadata:
   name: caddy-will-expired
   annotations:
-    restarter.kubedoop.dev/expires-at.foo: $NOW_AFTER_5s
+    restarter.kubedoop.dev/expires-at.foo: "$NOW_AFTER_5s"
   labels:
     name: caddy-will-expired
 spec:

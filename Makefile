@@ -90,8 +90,11 @@ setup-test-e2e: ## Set up a Kind cluster for e2e tests if it does not exist
 			echo "Kind cluster '$(KIND_CLUSTER)' already exists. Skipping creation." ;; \
 		*) \
 			echo "Creating Kind cluster '$(KIND_CLUSTER)'..."; \
-			$(KIND) create cluster --name $(KIND_CLUSTER) ;; \
+			$(KIND) create cluster --name $(KIND_CLUSTER) --image $(KIND_IMAGE) ;; \
 	esac
+	@actual=$$(kubectl --context "kind-$(KIND_CLUSTER)" version -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])') && \
+		echo "Kubernetes serverVersion: $$actual (expected v$(KIND_K8S_VERSION))" && \
+		test "$$actual" = "v$(KIND_K8S_VERSION)"
 
 .PHONY: test-e2e
 test-e2e: setup-test-e2e manifests generate fmt vet ## Run the e2e tests. Expected an isolated environment using Kind.
@@ -296,7 +299,7 @@ CHAINSAW_KUBECONFIG ?= .kubeconfig
 # When run `kind create --image kindest/node:v${KIND_K8S_VERSION}`, the node image version of k8s will be used to create the kind cluster,
 # and the target kubeconfig file will be named as `./kind-kubeconfig-$(KIND_K8S_VERSION)`.
 # So if you want to use the target cluster, to run `export KUBECONFIG=./kind-kubeconfig-$(KIND_K8S_VERSION)`.
-KIND_K8S_VERSION ?= 1.26.15
+KIND_K8S_VERSION ?= 1.37.0
 # The kind node image can found in https://github.com/kubernetes-sigs/kind/releases.
 KIND_IMAGE ?= kindest/node:v${KIND_K8S_VERSION}
 # Define operator dependencies to be installed before running chainsaw tests.
@@ -322,6 +325,9 @@ setup-chainsaw-cluster: ## Set up a Kind cluster for e2e tests if it does not ex
 			echo "Creating Kind cluster '$(CHAINSAW_CLUSTER)'..."; \
 			$(KIND) create cluster --name $(CHAINSAW_CLUSTER) --image $(KIND_IMAGE) --kubeconfig $(CHAINSAW_KUBECONFIG) ;; \
 	esac
+	@actual=$$(KUBECONFIG="$(CHAINSAW_KUBECONFIG)" kubectl version -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["serverVersion"]["gitVersion"])') && \
+		echo "Kubernetes serverVersion: $$actual (expected v$(KIND_K8S_VERSION))" && \
+		test "$$actual" = "v$(KIND_K8S_VERSION)"
 
 .PHONY: setup-chainsaw-e2e
 setup-chainsaw-e2e: chainsaw docker-build ## Run the chainsaw setup
